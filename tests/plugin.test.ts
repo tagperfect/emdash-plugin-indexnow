@@ -8,8 +8,13 @@ const KEY = "0123456789abcdef0123456789abcdef";
 
 let host: PluginRuntimeTestHost;
 
-/** EmDash runs after-hooks as deferred tasks (`after()`); wait for all of them, including ones they start. */
+/**
+ * EmDash runs after-hooks as deferred tasks (`after()`); wait for all of them, including ones they start.
+ * plugin-test >= 0.2.11 (EmDash 1.4.0) has `waitForDeferredTasks()`; older versions only expose the global task set.
+ */
 async function settle() {
+	const wait = (host as { waitForDeferredTasks?: () => Promise<void> }).waitForDeferredTasks;
+	if (wait) return wait.call(host);
 	const tasks = (globalThis as Record<symbol, Set<Promise<unknown>> | undefined>)[Symbol.for("emdash:deferred-tasks")];
 	for (let i = 0; i < 20 && tasks?.size; i++) await Promise.allSettled([...tasks]);
 }
